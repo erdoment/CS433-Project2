@@ -33,10 +33,10 @@ if __name__ == '__main__':
     
     for file in tqdm(valid_files, desc='Extracting and saving file features'):
             file_base_name, _ = os.path.splitext(file.name)
-            output_file_path = os.path.join(feature_path, f"{file_base_name}.npy")
+            output_file_path = os.path.join(feature_path, f"{file_base_name}_opensmile_extract.csv")
             
             if not os.path.isfile(output_file_path):
                 features: pd.DataFrame = predict(file.path)
                 if features is not None:
-                    np.save(output_file_path, features)
-        
+                    features.to_csv(output_file_path, index=True)
+    

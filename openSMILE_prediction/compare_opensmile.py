@@ -2,9 +2,12 @@ import pandas as pd
 import os
 import logging
 from openSMILE_prediction.openSMILE_prediction import predict as opensmile_predict
+import numpy as np
+from utils import MSE
 
 logger: logging.Logger = logging.getLogger(__name__)
 logging.basicConfig(level=logging.INFO)
+
 
 def load_csv(file: os.PathLike) -> pd.DataFrame | None:
 
@@ -22,9 +25,8 @@ def compare(custom_predictions: pd.DataFrame, opensmile_prediction_or_path: os.P
         opensmile_prediction: pd.DataFrame = load_csv(opensmile_prediction_path)
     elif isinstance(opensmile_prediction_or_path, pd.dataFrame):
         opensmile_prediction: pd.DataFrame = opensmile_prediction_or_path
-    
-    # TODO: define a comparaison metric + what graphs are relevant
-    raise NotImplementedError
+    error = MSE(custom_predictions.to_numpy(), opensmile_prediction.to_numpy()) 
+    print(f"MSE: {error}")
 
 def run_and_compare(audio_file: os.PathLike, custom_predictor: Callable, args = []) -> None:
     if not os.path.isfile(audio_file):

@@ -8,6 +8,7 @@ from tqdm import tqdm
 import pandas as pd
 
 
+
 def predict(file: os.PathLike) -> Any:
     if not os.path.isfile(file) or file.lower().endswith('.wav'):
         smile = opensmile.Smile(

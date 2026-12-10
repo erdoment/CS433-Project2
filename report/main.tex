@@ -1,0 +1,138 @@
+% CS-433 Project 2 (ML4Science) report.
+% Limits from the project description: 4 pages max for the main text.
+% References, acknowledgements, the "Ethical risks" section and the appendix
+% do not count towards the 4 pages.
+\documentclass[10pt,conference]{IEEEtran}
+
+\usepackage{hyperref}
+\usepackage{graphicx} % Required for inserting images
+\usepackage{amsmath}
+\usepackage{booktabs}
+
+\begin{document}
+
+% The title must describe the approach, not "Project 2".
+\title{Differentiable and Robust Acoustic Feature Estimation}
+
+\author{
+  Erdogan Ergit, Mariya Rakytyanska, Hugo John Dutheil De La Roch\`ere\\
+  \textit{CS-433 Machine Learning, EPFL}\\
+  \textit{Hosted by: [lab name], [supervisor]}
+}
+
+\maketitle
+
+\begin{abstract}
+% 4-6 sentences: problem, why it matters, what you did, the headline number
+% against the baseline.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:introduction}
+% - The specific problem (not "audio regression": what fails today and for whom).
+% - Why it is important, and why this problem rather than another.
+% - What the hosting lab needs from it.
+% - One-paragraph summary of the approach and the main result.
+
+\section{Background}
+\label{sec:background}
+% - The acoustic features being estimated and how they are computed today.
+% - Why the existing extractor is not differentiable / not robust.
+% - Closest prior work, cited.
+
+\section{Data}
+\label{sec:data}
+
+\subsection{Dataset}
+% Source, size, speakers, recording conditions, labels/ratings. Cite it.
+
+\subsection{Exploratory Analysis}
+% Feature distributions, correlations, anything that drove a design choice.
+
+\subsection{Preprocessing}
+% Every step needed to reproduce: resampling rate, normalization, framing,
+% target extraction, train/validation/test split (and how leakage between
+% speakers is avoided).
+
+\section{Methods}
+\label{sec:methods}
+
+\subsection{Baseline}
+% The very basic baseline everything is compared to, with its exact settings
+% (e.g. the regularization values tried).
+
+\subsection{Proposed Models}
+% One paragraph per architecture: what it is, and which weakness of the
+% previous model it is meant to fix.
+
+\subsection{Training Setup}
+% Loss, optimizer, learning rate, batch size, epochs, early stopping,
+% hyper-parameter values and how they were selected, number of CV folds, seed.
+
+\section{Experiments and Results}
+\label{sec:results}
+
+\subsection{Evaluation Protocol}
+% Metrics and why, which split each number comes from.
+
+\subsection{Comparison with Baselines}
+% Main table: baseline vs. each model, same data, same metric, with spread
+% over folds/seeds. State the difference explicitly.
+
+\subsection{Ablations}
+% What each addition bought: error before and after.
+
+\subsection{Robustness}
+% Behaviour under noise / recording changes, if this is part of the claim.
+
+\section{Discussion}
+\label{sec:discussion}
+% - Do the results make sense, and why.
+% - Over-/underfitting diagnosis.
+% - Where the model is wrong and why.
+% - What did not work, briefly. Limitations.
+
+\section{Conclusion}
+\label{sec:conclusion}
+% Two or three sentences: what was shown, what the lab can do with it, next step.
+
+% ---------------------------------------------------------------------------
+% Everything below is outside the 4-page limit.
+% ---------------------------------------------------------------------------
+
+\section*{Ethical Risks}
+\label{sec:ethics}
+% Mandatory, graded, 200-400 words, one or two short paragraphs.
+% Situation 1 (a risk was identified) -- pick ONE risk and answer:
+%   - Who is impacted (which stakeholder)? What is the negative impact?
+%     How significant (severity and likelihood)?
+%   - How was it evaluated (sources, metrics)?
+%   - How was it taken into account: what changed, or what were the barriers?
+% Situation 2 (no risk identified):
+%   - At least 2 stakeholder categories considered, including indirect ones
+%     and/or the environment, with their roles.
+%   - How each risk was ruled out (sources, metrics).
+
+\section*{Acknowledgements}
+% Hosting lab and supervisor.
+
+% References: add a literature.bib file to the project, cite something,
+% then uncomment the two lines below.
+% \bibliographystyle{IEEEtran}
+% \bibliography{literature}
+
+\appendices
+
+\section{AI Usage}
+\label{app:ai}
+% Mandatory: state explicitly which AI tools were used and for what.
+
+\section{Additional Results}
+\label{app:results}
+% Extra tables and figures supporting the main claims (may not be graded).
+
+\section{Digital Ethics Canvas}
+\label{app:canvas}
+% Optional.
+
+\end{document}

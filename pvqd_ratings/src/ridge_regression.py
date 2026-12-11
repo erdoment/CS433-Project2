@@ -173,9 +173,10 @@ def main():
         df, feature_cols
     )
 
-    print("\nSummary (held-out test):")
-    print(summary[["TEST_R2", "TEST_Pearson", "TEST_Spearman",
-                   "TEST_MAE", "TEST_RMSE", "Alpha"]].round(3))
+    print("\nSummary (cross-validation and held-out test):")
+    print(summary[["CV_R2", "CV_Pearson", "CV_Spearman", "CV_MAE", "CV_RMSE",
+                   "TEST_R2", "TEST_Pearson", "TEST_Spearman",
+                   "TEST_MAE", "TEST_RMSE", "Alpha"]].round(3).to_string())
 
     with pd.ExcelWriter(OUTPUT_DIR / "ridge_coefficients.xlsx") as xw:
         for rating, coefs in coef_tables.items():

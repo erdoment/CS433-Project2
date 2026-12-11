@@ -1,4 +1,7 @@
 paths:
-  original_audio: "/home/hdutheil/Documents/EPFL/ML/Audio_files/Audio Files/" # Path to original audio directory 
+  original_audio: "/home/hdutheil/Documents/EPFL/ML/Audio_files/6sentences/" # Path to original audio directory 
   resampled_audio: "/home/hdutheil/Documents/EPFL/ML/Audio_files/resampled/" # Path to where to the resampled audio directory
   opensmile_feature_prediction_path: "/home/hdutheil/Documents/EPFL/ML/Audio_files/opensmile_extractions/" # Path where to store the features extracted using opensmile
+  ratings: "/home/hdutheil/Documents/EPFL/ML/Audio_files/CAPE_V_ratings/" # Path to CAPE_V ratings 
+  CNN_weigths_path: "/home/hdutheil/Documents/EPFL/ML/CS433-Project2/CNN_prediction/" # Path where to store the CNN's weights
+  demographics_path: "/home/hdutheil/Documents/EPFL/ML/Audio_files/Ratings Spreadsheets/Demographics.xlsx" #Demographics spreadsheet

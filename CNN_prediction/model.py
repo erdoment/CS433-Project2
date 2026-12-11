@@ -5,15 +5,17 @@ import numpy as np
 import os
 from tqdm import tqdm
 import matplotlib.pyplot as plt
-from utils import wav2Spectrum
+from utils import MSE
 from torch.utils.data import TensorDataset, DataLoader
+import logging
+from autoencoder import extract_vae_features, Autoencoder
 
-def MSE(x: np.ndarray, y: np.ndarray) -> np.float64:
-    assert x.size == y.size, "Dimension mismatch in MSE calculation"
-    return np.mean((x-y)**2)
+logger: logging.Logger = logging.getLogger(__name__)
+logging.basicConfig(level=logging.DEBUG)
+
 
 class CNN(nn.Module):
-    def __init__(self, hidden_dim=256, compounds=144) -> None:
+    def __init__(self, hidden_dim=64, compounds=25) -> None:
         super().__init__()
         self.weights = None
         self.features = nn.Sequential(
@@ -32,19 +34,19 @@ class CNN(nn.Module):
             nn.BatchNorm2d(128),
             nn.ReLU(),
 
-            nn.AdaptiveAvgPool2d((4, 4)), # Potentially drop with inversely varying features are mapped too similarly because of averaging
+            nn.AdaptiveAvgPool2d((40, 6)), # Potentially drop with inversely varying features are mapped too similarly because of averaging
         )
 
         self.regressor = nn.Sequential(
             nn.Flatten(),
 
-            nn.Linear(128 * 4 * 4, hidden_dim),
+            nn.Linear(128 * 40 * 6, hidden_dim),
             nn.ReLU(),
-            nn.Dropout(0.3),
+            nn.Dropout(0.5),
 
             nn.Linear(hidden_dim, hidden_dim // 2),
             nn.ReLU(),
-            nn.Dropout(0.2),
+            nn.Dropout(0.5),
 
             nn.Linear(hidden_dim // 2, compounds)
         )
@@ -54,116 +56,136 @@ class CNN(nn.Module):
 
 def train_CNN(
         train_data: np.ndarray,
-        result_path: list[os.PathLike] | None,
+        val_data: np.ndarray,
+        train_labels: np.ndarray,
+        val_labels: np.ndarray,
         model,
         criterion,
         optimizer,
         epochs,
-        save_path
+        save_path,
+        patience = 10,
+        delta = 1e-5,
+        batch_size = 64,
+        device='cpu',
+        vae=None
         ) -> None:
-    
+    model.to(device)
+    if vae is not None:
+        vae = vae.to(device)
+        vae.eval()
+
     # Performs on the fly extraction otherwise
-    on_the_fly: bool = result_path is None
-    true_features: np.ndarray = np.empty_like(result_path)
 
-    if not on_the_fly:
-        for idx, file in enumerate(result_path):
-            true_features[idx] = pd.read_csv(file).drop(["file", "start", "end"]) # Remove these three columns which obvioulsy don't have anything to do with the features
-    else:
-        from openSMILE_prediction.openSMILE_prediction import predict as predict_opensmile
-        for idx, file in enumerate(train_data):
-            true_features[idx] = predict_opensmile(file).drop(["file", "start", "end"])
-
-    train_data = torch.tensor(train_data, dtype=torch.float32).unsqueeze(1)
-    true_features = torch.tensor(true_features, dtype=torch.float32)
+    train_data      = torch.tensor(train_data, dtype=torch.float32).unsqueeze(1)
+    val_data        = torch.tensor(val_data, dtype=torch.float32).unsqueeze(1)
+    train_labels    = torch.tensor(train_labels, dtype=torch.float32)
+    val_labels      = torch.tensor(val_labels, dtype=torch.float32)
     
-    
-    dataset = TensorDataset(train_data, true_features)
-    loader = DataLoader(dataset, batch_size=16, shuffle=True)
+    train_dataset   = TensorDataset(train_data, train_labels)
+    val_dataset     = TensorDataset(val_data, val_labels)
+    train_loader    = DataLoader(train_dataset, batch_size=batch_size, shuffle=True)
+    val_loader      = DataLoader(val_dataset, batch_size=batch_size, shuffle=False)
 
-    losses: np.ndarray = np.empty(epochs)
-    model.train()
+    def prepare_input(batch: torch.Tensor) -> torch.Tensor:
+            if vae is not None:
+                with torch.no_grad():
+                    x = batch.squeeze(1).transpose(1, 2)
+                    _, local_samples, _, _ = vae.encoder(x)
+                    return local_samples.unsqueeze(1)
+            return batch
+
+    best_val_loss = float('inf')
+    stagnating_epochs = 0
+    best_weights = None
+
+    train_losses: np.ndarray = np.empty(epochs)
+    val_losses: np.ndarray = np.empty(epochs)
 
     for epoch in tqdm(range(epochs), desc="Training..."):
+        model.train()
         epoch_loss: float = 0.
-        for spectrum, features in loader:
+
+        for spectrum, features in train_loader:
+            spectrum = spectrum.to(device)
+            features = features.to(device)
+            latent_spectrum = prepare_input(spectrum)
+            
             optimizer.zero_grad()
-            pred = model(spectrum)
+            pred = model(latent_spectrum)
             loss = criterion(pred, features)
             loss.backward()
             optimizer.step()
             epoch_loss += loss.item()
-        losses[epoch] = epoch_loss/len(loader)
-    
-    model.state_dict()
+        train_losses[epoch] = epoch_loss/len(train_loader)
+        
+        model.eval()
+        epoch_loss: float = 0
+
+        with torch.no_grad():
+            for spectrum, features in val_loader:
+                spectrum = spectrum.to(device)
+                features = features.to(device)
+                latent_spectrum = prepare_input(spectrum)
+            
+                pred = model(latent_spectrum)
+                loss = criterion(pred, features)
+                epoch_loss += loss.item()
+
+        val_losses[epoch] = min(epoch_loss / len(val_loader), 1e10)
+        
+        # Early stopping on validation loss not improving
+        if val_losses[epoch] < best_val_loss - delta:
+
+            best_val_loss = val_losses[epoch]
+            stagnating_epochs = 0
+
+            best_weights = {
+                    k: v.detach().clone()
+                    for k, v in model.state_dict().items()
+                    }
+        else:
+            stagnating_epochs += 1
+
+        if stagnating_epochs >= patience:
+            print(f"\nEarly stopping due to validation loss not improving. {epoch=}")
+            break
+    if best_weights is not None: 
+        model.load_state_dict(best_weights)
     torch.save(model.state_dict(), save_path + "weights.pt")
 
-    _, loss_plot = plt.subfigures(constrained_layout=True)
-    loss_plot.plot(losses, np.arange(epochs), label=f'Training loss')
+    _, loss_plot = plt.subplots()
+    loss_plot.plot(np.arange(1, epoch+1), train_losses[:epoch], label=f'Training loss')
+    loss_plot.plot(np.arange(1, epoch+1), val_losses[:epoch], label=f'Validation loss')
     loss_plot.set_xlabel(f'Epoch [-]')
-    loss_plot.set_ylabel(r'$\mathcal L(\hat x, x^*)$')
+    loss_plot.set_ylabel(r'$\mathcal{L}(\hat{x}, x^*)$')
     loss_plot.grid(True)
+    loss_plot.legend()
+    loss_plot.loglog()
+    
     plt.show()
 
 
-def test_model(model, test_data: np.ndarray, test_labels: np.ndarray) -> None:
+def test_model(model, test_data: np.ndarray, test_labels: np.ndarray, device='cpu', vae=None) -> None:
+    model.to(device)
+    model.eval()
+    if vae is not None:
+        vae = vae.to(device)
+        vae.eval()
+
     with torch.no_grad():
-        test_data = torch.tensor(test_data, dtype=torch.float32).unsqueeze(1)
-        test_labels = torch.tensor(test_labels)
+        test_data = torch.tensor(test_data, dtype=torch.float32).to(device)
+        latent_spectrum = prepare_input(spectrum)
         
-        log_preds = model(test_data)
+        log_preds =model(latent_spectrum).cpu().numpy()
         print("====== Does it suck ? =======")
+
+        feature_losses = np.mean((test_labels - log_preds)**2, axis=0)
+
+        for i, loss in enumerate(feature_losses):
+            print(f"Feature {i}: {loss:.4f}")
+
         print(f"MSE = {MSE(log_preds, test_labels)}")
 
     return
 
-
-if __name__ == '__main__':
-    from paths import CONFIG_PATH
-    import yaml
-
-    with open(CONFIG_PATH) as config_path:
-        config = yaml.safe_load(config_path)
-    
-    data_path = config["path"]["original_audio"]
-    labels_path = config["path"]["opensmile_feature_prediction_path"]
-    model_save_path = config["path"]["CNN_weigths_path"]
-    
-
-    valid_data_files = [
-                file for file in os.scandir(data_path) 
-                if file.is_file() and file.name.lower().endswith('.wav')
-            ]
-
-    N_files = len(valid_data_files)
-    arrangement = np.arange(N_files)
-    np.random.shuffle(arrangement)
-
-    # Note: since this is pretty restrained as a data set in terms of different samples,
-    # maybe we should find a way to split up the samples themselves or generate more (healthy) samples 
-
-    # Will look for a opensmile feature extraction file with the same name as the audio if path is not None,
-
-    # Split data three ways: training 60%, validation 20%, test 20%
-    train_end = int(N_files*0.6)
-    val_end = int(N_files*0.8)
-    train   = arrangement[:train_end]
-    val     = arrangement[train_end:val_end]
-    test    = arrangement[val_end:]
-    
-    
-    freq, times, spectrogram = wav2Spectrum(valid_data_files)
-    
-    model = CNN()
-    
-    train_CNN(
-            spectrogram[:,:,train],
-            labels_path[train],
-            model,
-            nn.MSELoss(),
-            torch.optim.Adam(model.parameters(), lr=0.001),
-            int(1e2),
-            model_save_path 
-            )
-
-    test_model(model, spectrogram[:,:,test], labels_path[test])

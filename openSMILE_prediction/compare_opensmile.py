@@ -1,9 +1,10 @@
 import pandas as pd
 import os
-import logging
 from openSMILE_prediction.openSMILE_prediction import predict as opensmile_predict
 import numpy as np
 from utils import MSE
+
+import logging
 
 logger: logging.Logger = logging.getLogger(__name__)
 logging.basicConfig(level=logging.INFO)

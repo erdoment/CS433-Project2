@@ -1,11 +1,16 @@
 from pathlib import Path
+import yaml
 
 import numpy as np
 import pandas as pd
 
-#to be changed later when data uploaded
-IN_DIR   = Path(__file__).resolve().parent.parent.parent / "data" / "opensmile_extractions"
-OUT_FILE = Path(__file__).resolve().parent.parent / "pre_processing_results" / "egemaps_combined.xlsx"
+CONFIG_PATH = Path(__file__).resolve().parents[2] / "config.yaml" 
+
+with open(CONFIG_PATH, encoding="utf-8") as config_file:
+    config = yaml.safe_load(config_file)
+
+IN_DIR   = Path(config["paths"]["opensmile_feature_prediction_path"])
+OUT_FILE = Path(__file__).resolve().parents[1] / "pre_processing_results" / "egemaps_combined.xlsx"
 
 FEATURES = [
     "Loudness", "alphaRatio", "hammarbergIndex", "slope0-500", "slope500-1500", "spectralFlux",

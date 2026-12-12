@@ -48,7 +48,6 @@ def load_data():
     print(f"Features: {len(feature_cols)} | Ratings: {len(CAPE_COLS)}")
 
     if df[feature_cols + CAPE_COLS].isna().any().any():
-        n_na = df[feature_cols + CAPE_COLS].isna().sum().sum()
         df = df.dropna(subset=feature_cols + CAPE_COLS).reset_index(drop=True)
 
     return df, feature_cols

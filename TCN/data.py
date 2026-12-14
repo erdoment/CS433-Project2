@@ -9,7 +9,7 @@ import yaml
 from torch.utils.data import Dataset
 
 from paths import CONFIG_PATH
-from utils import _label_path_for_audio
+from utils import _label_path_for_audio, split_audio_files
 
 HOP = 160
 FRAME_RATE = 100
@@ -31,59 +31,42 @@ class TargetNormalizer:
         return y * self.std + self.mean
 
 
-def split_by_speaker(audio_dir, csv_dir, demo_path, val_ratio=0.1, test_ratio=0.1, seed=42):
-    #split by speaker so we evaluate on unseen speakers (and not memorizing voices)
+def pvqd_health(demo):
+    # same healthy/pathological rule as split_audio_files in utils.py
+    # (ids upper-cased: some filenames are "Sj5007" while the sheet says "SJ5007")
+    ids = demo["Participant ID "].astype(str).str.strip().str.upper()
+    healthy = demo["Diagnosis "].isna() | (demo["Diagnosis "] == "N")
+    return {pid: "healthy" if h else "pathological" for pid, h in zip(ids, healthy)}
+
+
+def pvqd_record(wav_path, csv_dir, health):
+    wav_path = Path(wav_path)
+    return {
+        "name": wav_path.stem,
+        "health": health[wav_path.stem.split("_")[0].upper()],
+        "wav": wav_path,
+        "csv": _label_path_for_audio(str(wav_path), str(csv_dir)),
+    }
+
+
+def split_like_cnn(audio_dir, csv_dir, demo_path, mask, val_ratio=0.2, seed=42):
+    # use exactly the CNN's files: Hugo's split_audio_files, then the same val split as import_data_labels
+    # (split per file, not per speaker, so a test speaker can also appear in train/val)
     demo = pd.read_excel(demo_path)
-    demo.columns = demo.columns.str.strip()
-    demo = demo.dropna(subset=["Participant ID"])
-
-    diagnosis = demo["Diagnosis"].fillna("").astype(str).str.strip().str.upper()
-    speaker_info = {}
-    for pid, diag, gender in zip(demo["Participant ID"], diagnosis, demo["Gender"]):
-        speaker_id = str(pid).strip().upper()
-        if speaker_id not in speaker_info:
-            health = "healthy" if diag in ("", "N") else "pathological"
-            sex = str(gender).strip()[:1].upper()
-            speaker_info[speaker_id] = (health, sex)
-
-    files_by_speaker = {}
-    for wav_path in sorted(Path(audio_dir).glob("*.wav")):
-        speaker = wav_path.stem.split("_")[0].upper()
-        csv_path = _label_path_for_audio(str(wav_path), str(csv_dir))
-        if speaker in speaker_info and csv_path.is_file():
-            entry = {
-                "name": wav_path.stem,
-                "health": speaker_info[speaker][0],
-                "wav": wav_path,
-                "csv": csv_path,
-            }
-            files_by_speaker.setdefault(speaker, []).append(entry)
-
-    # group speakers by health and gender so splits stay balanced
-    groups = {}
-    for speaker in sorted(files_by_speaker):
-        key = speaker_info[speaker]
-        groups.setdefault(key, []).append(speaker)
+    train_val_files, test_pools = split_audio_files(audio_dir, demo, mask, seed=seed)
 
     rng = random.Random(seed)
-    split_speakers = {"train": [], "val": [], "test": []}
-    for key in sorted(groups):
-        spks = groups[key]
-        rng.shuffle(spks)
-        n_test = max(1, round(len(spks) * test_ratio))
-        n_val = max(1, round(len(spks) * val_ratio))
-        split_speakers["test"].extend(spks[:n_test])
-        split_speakers["val"].extend(spks[n_test : n_test + n_val])
-        split_speakers["train"].extend(spks[n_test + n_val :])
+    shuffled = train_val_files.copy()
+    rng.shuffle(shuffled)
+    n_val = max(1, int(len(shuffled) * val_ratio))
+    files = {
+        "train": sorted(shuffled[n_val:]),
+        "val": sorted(shuffled[:n_val]),
+        "test": sorted(f for pool in test_pools.values() for f in pool),
+    }
 
-    splits = {}
-    for split_name, spks in split_speakers.items():
-        records = []
-        for spk in sorted(spks):
-            records.extend(files_by_speaker[spk])
-        splits[split_name] = records
-
-    return splits
+    health = pvqd_health(demo)
+    return {name: [pvqd_record(f, csv_dir, health) for f in fs] for name, fs in files.items()}
 
 
 class WaveformDataset(Dataset):
@@ -131,14 +114,15 @@ def pad_collate(batch):
     return audio, targets, mask, health
 
 
-def load_datasets(crop_seconds=1.0, seed=42):
+def load_datasets(mask="balanced", crop_seconds=1.0, seed=42):
     with open(CONFIG_PATH) as f:
         paths = yaml.safe_load(f)["paths"]
 
-    splits = split_by_speaker(
+    splits = split_like_cnn(
         paths["resampled_audio"],
         paths["opensmile_feature_prediction_path"],
         paths["demographics_path"],
+        mask,
         seed=seed,
     )
 
@@ -198,13 +182,12 @@ def load_voicebank_datasets(crop_seconds=1.0, val_speakers=3, seed=42):
     vb_val_recs = [r for r in vb_all if r["speaker"] in val_spks]
 
     # load all PVQD files as an unseen cross-domain test set
-    pvqd_splits = split_by_speaker(
-        paths["resampled_audio"],
-        paths["opensmile_feature_prediction_path"],
-        paths["demographics_path"],
-        seed=seed,
-    )
-    pvqd_recs = pvqd_splits["train"] + pvqd_splits["val"] + pvqd_splits["test"]
+    health = pvqd_health(pd.read_excel(paths["demographics_path"]))
+    pvqd_recs = []
+    for wav_path in sorted(Path(paths["resampled_audio"]).glob("*.wav")):
+        rec_csv = _label_path_for_audio(str(wav_path), paths["opensmile_feature_prediction_path"])
+        if wav_path.stem.split("_")[0].upper() in health and rec_csv.is_file():
+            pvqd_recs.append(pvqd_record(wav_path, paths["opensmile_feature_prediction_path"], health))
 
     header = pd.read_csv(vb_train_recs[0]["csv"], nrows=0).columns
     feature_names = [c for c in header if c not in ("file", "start", "end")]

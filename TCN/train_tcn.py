@@ -12,6 +12,7 @@ from TCN.plots import plot_loss_curve, plot_per_feature_r, plot_trajectory
 
 TRAIN = True
 TRAIN_ON = "pvqd"  # "pvqd" or "voicebank"
+MASK = sys.argv[1] if len(sys.argv) > 1 else "balanced"  # same as the CNN: "healthy", "path" or "balanced"
 FRONTEND = "stft"  # "stft" or "conv"
 OUT = Path(__file__).resolve().parent
 PLOTS_DIR = OUT / "results"
@@ -22,11 +23,11 @@ device = get_device()
 model = TCN(frontend=FRONTEND)
 
 if TRAIN_ON == "pvqd":
-    train_set, val_set, test_set, normalizer = load_datasets(seed=42)
+    train_set, val_set, test_set, normalizer = load_datasets(mask=MASK, seed=42)
     vb_test_set = None
-    weights_name = "tcn_weights.pt"
-    prefix = ""
-    epochs = 50
+    weights_name = f"tcn_{MASK}_weights.pt"
+    prefix = f"{MASK}_"
+    epochs = 300  # upper limit, early stopping (patience 10) ends the run
 else:
     train_set, val_set, vb_test_set, test_set, normalizer = load_voicebank_datasets(seed=42)
     weights_name = "tcn_voicebank_weights.pt"

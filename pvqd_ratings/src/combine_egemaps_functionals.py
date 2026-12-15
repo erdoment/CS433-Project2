@@ -9,7 +9,7 @@ CONFIG_PATH = Path(__file__).resolve().parents[2] / "config.yaml"
 with open(CONFIG_PATH, encoding="utf-8") as config_file:
     config = yaml.safe_load(config_file)
 
-IN_DIR   = Path(config["paths"]["opensmile_feature_prediction_path"])
+IN_DIR   = Path(config["paths"]["opensmile_feature_prediction_path_functionals"])
 OUT_FILE = Path(__file__).resolve().parents[1] / "pre_processing_results" / "egemaps_combined_functionals.xlsx"
 
 FEATURES = (IN_DIR / "feature_names.txt").read_text(encoding="utf-8").splitlines()

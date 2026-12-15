@@ -78,7 +78,7 @@ In all cases, the output will be printed in your terminal with the errors per fe
 eGeMAPS - CAPE-V:
 | Step | Script | Output |
 |---|---|---|
-| 1. Extract eGeMAPS Functionals | To be changed [openSMILE_prediction.py](openSMILE_prediction/openSMILE_prediction.py) | Functionals |
+| 1. Extract eGeMAPS Functionals | [openSMILE_prediction_functionals.py](openSMILE_prediction/openSMILE_prediction_functionals.py) | Functionals |
 | 2. Calibrate raters | [cape_v_rater_calibration.ipynb](pvqd_ratings/src/cape_v_rater_calibration.ipynb) | [cape_v_consensus.xlsx](pvqd_ratings/pre_processing_results/cape_v_consensus.xlsx) |
 | 3. Average LLDs | [combine_egemaps.py](pvqd_ratings/src/combine_egemaps.py) | [egemaps_combined.xlsx](pvqd_ratings/pre_processing_results/egemaps_combined.xlsx) |
 | 4. Average functionals | [combine_egemaps_functionals.py](pvqd_ratings/src/combine_egemaps_functionals.py) | [egemaps_combined_functionals.xlsx](pvqd_ratings/pre_processing_results/egemaps_combined_functionals.xlsx) |

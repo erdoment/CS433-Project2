@@ -102,7 +102,7 @@ def train_CNN(
             break
     if best_weights is not None: 
         model.load_state_dict(best_weights)
-    torch.save(model.state_dict(), save_path + "weights.pt")
+    torch.save(model.state_dict(), save_path)
 
 # Here to check the curves of training and validation loss to have insight in what to tweak
 #     fig, loss_plot = plt.subplots()

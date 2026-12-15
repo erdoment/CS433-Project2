@@ -9,16 +9,24 @@ from train_cnn import train_CNN, test_model
 from autoencoder import Autoencoder, VAE_model
 from frequency_net_model import FreqNet
 import logging
+import argparse
 
 logger: logging.Logger = logging.getLogger(__name__)
 logging.basicConfig(level=logging.INFO)
 
+
 with open(CONFIG_PATH) as config_path:
     config = yaml.safe_load(config_path)
 
-do_training: bool   = False # Train the weights or evaluate them
-use_vae: bool       = False # Use the VAE 
-use_freq_net: bool  = False # Use general model or frequency net model
+parser = argparse.ArgumentParser()
+parser.add_argument('--train', action='store_true')
+parser.add_argument('--vae', action='store_true')
+parser.add_argument('--freqnet', action='store_true')
+args = parser.parse_args()
+
+do_training: bool   = args.train   # Train the weights or evaluate them
+use_vae: bool       = args.vae     # Use the VAE 
+use_freq_net: bool  = args.freqnet # Use general model or frequency net model
 
 model_save_path = config["paths"]["CNN_weigths_path"]
 
@@ -97,9 +105,7 @@ else:
     X_all = np.concatenate((X_train, X_val, X_test), axis=0)
     Y_all = np.concatenate((Y_train, Y_val, Y_test), axis=0)
 
-    weights_name = "balanced_insane.pt"
-    weights = config["paths"]["CNN_weigths_path"] + weights_name
+    weights = config["paths"]["CNN_weigths_path"]
     model.load_state_dict(torch.load(weights, map_location=device))
     test_model(model, X_all, Y_all)
-
 

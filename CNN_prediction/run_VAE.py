@@ -8,15 +8,21 @@ from model import CNN
 from train_VAE import train_autoencoder, test_autoencoder
 from autoencoder import Autoencoder
 from paths import CONFIG_PATH
+import argparse
 
 with open(CONFIG_PATH) as config_path:
     config = yaml.safe_load(config_path)
+
+parser = argparse.ArgumentParser()
+parser.add_argument('--train', action='store_true')
+
+args = parser.parse_args()
+do_training: bool   = args.train # Train the weights or evaluate them
 
 device = torch.device(
     "cuda" if torch.cuda.is_available() else "cpu"
 )
 
-do_training: bool   = True # Train the weights or evaluate them
 
 X_train, X_val, X_test, Y_train, Y_val, Y_test = import_data_labels(mask="balanced")
 

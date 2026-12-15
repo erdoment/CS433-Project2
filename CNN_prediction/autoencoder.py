@@ -2,6 +2,11 @@
 # Adapted from https://github.com/muqiaoy/eGeMAPS_estimator/blob/main/model/vae.py #
 ####################################################################################
 
+# The original code for the VAE is pretty scattered across different files. To avoid to overload
+# This small replica, I manually made some operations such as the transpososition of tensors
+# Therefore this code may be a bit messy looking as it is a lot of bootstrapping. To get a better 
+# overview of the architecture and how it works, kindly follow the above-given link to the original files
+
 import torch
 import torch.nn as nn
 from torch.nn import functional as F
@@ -11,6 +16,15 @@ import matplotlib.pyplot as plt
 import copy
 import numpy as np
 
+def encode_batch(batch, vae=None):
+    """Returns the batch when piped through the encoder and just returns the batch if there is no encoder"""
+    if vae is None:
+        return batch
+    with torch.no_grad():
+        x = batch.squeeze(1).transpose(1, 2)      # (B, F, T)
+        local_dist, _, _, _ = vae.encoder(x)
+        return local_dist.loc.transpose(1, 2)     # (B, T, latent)
+        
 def output_to_dist(output, dim=-1):
     z_size = output.size(dim)//2
     mean, log_var = torch.split(output, z_size, dim=dim)
@@ -30,17 +44,6 @@ class Autoencoder(nn.Module):
         decoded_output = self.decoder(local_samples).transpose(1, 2)
 
         return decoded_output, local_dist, global_dist
-
-
-    def encode_for_cnn(self, input):
-        """
-        Deterministic latent map for CNN input.
-        input shape: (batch_size, seq_len, num_features)
-        returns shape: (batch_size, 1, latent_dim, seq_len)
-        """
-        input = input.squeeze(1).transpose(1,2)
-        _, local_features, _, _ = self.encoder(input)
-        return local_features.unsqueeze(1)
 
 
 def extract_vae_features(vae: Autoencoder | None, data: torch.Tensor, batch_size: int, device: torch.device) -> np.ndarray:
@@ -128,203 +131,22 @@ class Decoder(nn.Module):
     def forward(self, input):
         return self.features(input)
 
-def train_autoencoder(
-    model,
-    train_data,
-    val_data,
-    criterion,
-    optimizer,
-    epochs,
-    save_path,
-    device,
-    batch_size=32,
-    patience=10,
-    delta=1e-5,
-    beta_local=0.01,
-    beta_global=0.01
-):
 
-    model = model.to(device)
 
-    train_data = torch.tensor(train_data, dtype=torch.float32)
-    val_data = torch.tensor(val_data, dtype=torch.float32)
-
-    train_loader = DataLoader(
-        TensorDataset(train_data),
-        batch_size=batch_size,
-        shuffle=True,
-        pin_memory=(device.type == "cuda")
-    )
-
-    val_loader = DataLoader(
-        TensorDataset(val_data),
-        batch_size=batch_size,
-        shuffle=False,
-        pin_memory=(device.type == "cuda")
-    )
-
-    best_val_loss = float('inf')
-    best_weights = None
-    stagnating_epochs = 0
-
-    train_losses = []
-    val_losses = []
-
-    def calculate_loss(features):
-        reconstruction, local_dist, global_dist = model(features)
-
-        recon_loss = criterion(reconstruction, features)
-
-        local_prior = torch.distributions.Normal(
-            torch.zeros_like(local_dist.loc),
-            torch.ones_like(local_dist.scale)
+class VAE_model(nn.Module):
+    def __init__(self, compounds, latent_dim, hidden=64):
+        super().__init__()
+        self.features = nn.Sequential(
+            nn.Conv1d(latent_dim, hidden, kernel_size=1),
+            nn.Tanh(),
+            nn.BatchNorm1d(hidden),
+            nn.Conv1d(hidden, hidden, kernel_size=1),
+            nn.Tanh(),
+            nn.BatchNorm1d(hidden),
         )
+        self.out = nn.Linear(hidden, compounds)
 
-        global_prior = torch.distributions.Normal(
-            torch.zeros_like(global_dist.loc[:, :, 0]),
-            torch.ones_like(global_dist.scale[:, :, 0])
-        )
+    def forward(self, z):               # z: (B, T, latent_dim)
+        h = self.features(z.transpose(1, 2))   # (B, hidden, T)
+        return self.out(h.mean(dim=2))         # (B, compounds)
 
-        local_kl = torch.distributions.kl_divergence(
-            local_dist, local_prior
-        ).mean()
-
-        global_kl = torch.distributions.kl_divergence(
-            torch.distributions.Normal(
-                global_dist.loc[:, :, 0],
-                global_dist.scale[:, :, 0]
-            ),
-            global_prior
-        ).mean()
-
-        loss = (
-            recon_loss
-            + beta_local * local_kl
-            + beta_global * global_kl
-        )
-
-        return loss
-
-    for epoch in tqdm(range(epochs), desc="Training autoencoder"):
-
-        model.train()
-        epoch_loss = 0.0
-
-        for (features,) in train_loader:
-
-            features = features.to(device, non_blocking=True)
-
-            optimizer.zero_grad()
-
-            loss = calculate_loss(features)
-
-            loss.backward()
-            optimizer.step()
-
-            epoch_loss += loss.item()
-
-        train_loss = epoch_loss / len(train_loader)
-        train_losses.append(train_loss)
-
-        # Validation
-        model.eval()
-        epoch_loss = 0.0
-
-        with torch.no_grad():
-
-            for (features,) in val_loader:
-
-                features = features.to(device, non_blocking=True)
-
-                loss = calculate_loss(features)
-
-                epoch_loss += loss.item()
-
-        val_loss = epoch_loss / len(val_loader)
-        val_losses.append(val_loss)
-
-        # Early stopping
-        if val_loss < best_val_loss - delta:
-
-            best_val_loss = val_loss
-            stagnating_epochs = 0
-
-            best_weights = copy.deepcopy(model.state_dict())
-
-        else:
-            stagnating_epochs += 1
-
-        print(
-            f"\nEpoch {epoch+1}/{epochs} | "
-            f"Train: {train_loss:.6f} | "
-            f"Val: {val_loss:.6f} | "
-            f"Best: {best_val_loss:.6f}"
-        )
-
-        if stagnating_epochs >= patience:
-            print(f"Early stopping at epoch {epoch+1}")
-            break
-
-    if best_weights is not None:
-        model.load_state_dict(best_weights)
-
-    torch.save(model.state_dict(), save_path + "VAE.pt")
-
-    plt.figure(figsize=(9, 5))
-    plt.plot(train_losses, label="Training")
-    plt.plot(val_losses, label="Validation")
-    plt.xlabel("Epoch")
-    plt.ylabel("Loss")
-    plt.title("Autoencoder training")
-    plt.grid(True)
-    plt.legend()
-    plt.tight_layout()
-    plt.show()
-
-    return model
-
-
-def test_autoencoder(model, test_data, device):
-
-    model = model.to(device)
-    model.eval()
-
-    test_data = torch.tensor(
-        test_data,
-        dtype=torch.float32
-    ).to(device)
-
-    with torch.no_grad():
-
-        reconstruction, local_dist, global_dist = model(test_data)
-
-        reconstruction = reconstruction.cpu().numpy()
-        test_data = test_data.cpu().numpy()
-
-    mse = np.mean((test_data - reconstruction)**2)
-    mae = np.mean(np.abs(test_data - reconstruction))
-
-    feature_mse = np.mean(
-        (test_data - reconstruction)**2,
-        axis=(0, 1)
-    )
-
-    feature_mae = np.mean(
-        np.abs(test_data - reconstruction),
-        axis=(0, 1)
-    )
-
-    print("========== AUTOENCODER TEST ==========")
-    print(f"Reconstruction MSE: {mse:.6f}")
-    print(f"Reconstruction MAE: {mae:.6f}")
-
-    print("\nPer-feature reconstruction errors:")
-
-    for i, (mse_i, mae_i) in enumerate(zip(feature_mse, feature_mae)):
-        print(
-            f"Feature {i:3d}: "
-            f"MSE={mse_i:.6f}, "
-            f"MAE={mae_i:.6f}"
-        )
-
-    return reconstruction, feature_mse, feature_mae

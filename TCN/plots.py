@@ -68,21 +68,21 @@ def plot_trajectory(pred, target, feature_names, title, out_path):
     plt.close(fig)
 
 
-def plot_frontend_comparison(feature_names, r_stft, r_conv, out_path):
-    r_stft = np.asarray(r_stft)
-    r_conv = np.asarray(r_conv)
-    order = np.argsort(r_stft - r_conv)
+def plot_r_comparison(feature_names, r_a, r_b, label_a, label_b, title, out_path):
+    r_a = np.asarray(r_a)
+    r_b = np.asarray(r_b)
+    order = np.argsort(r_a - r_b)
     y = np.arange(len(order))
     labels = [short_name(feature_names[i]) for i in order]
 
     fig, ax = plt.subplots(figsize=(9, 7.5))
-    ax.barh(y + 0.19, r_stft[order], height=0.38, color="steelblue", label=f"STFT (mean r = {r_stft.mean():.3f})")
-    ax.barh(y - 0.19, r_conv[order], height=0.38, color="darkorange", label=f"Conv1d (mean r = {r_conv.mean():.3f})")
+    ax.barh(y + 0.19, r_a[order], height=0.38, color="steelblue", label=f"{label_a} (mean r = {r_a.mean():.3f})")
+    ax.barh(y - 0.19, r_b[order], height=0.38, color="darkorange", label=f"{label_b} (mean r = {r_b.mean():.3f})")
     ax.set_yticks(y)
     ax.set_yticklabels(labels, fontsize=9)
     ax.set_xlim(0, 1.05)
     ax.set_xlabel("Test Pearson r")
-    ax.set_title("STFT vs Conv1d front end", pad=28)
+    ax.set_title(title, pad=28)
     ax.grid(axis="x", alpha=0.3)
     ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=2, frameon=False)
     fig.tight_layout()

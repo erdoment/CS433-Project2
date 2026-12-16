@@ -9,7 +9,7 @@ import yaml
 from torch.utils.data import Dataset
 
 from paths import CONFIG_PATH
-from utils import _label_path_for_audio, split_audio_files
+from utils import label_path_for_audio, split_audio_files
 
 HOP = 160
 FRAME_RATE = 100
@@ -45,7 +45,7 @@ def pvqd_record(wav_path, csv_dir, health):
         "name": wav_path.stem,
         "health": health[wav_path.stem.split("_")[0].upper()],
         "wav": wav_path,
-        "csv": _label_path_for_audio(str(wav_path), str(csv_dir)),
+        "csv": label_path_for_audio(str(wav_path), str(csv_dir)),
     }
 
 
@@ -153,7 +153,7 @@ def load_datasets(mask="balanced", crop_seconds=1.0, seed=42):
 def _scan_voicebank(audio_dir, lld_dir):
     records = []
     for wav_path in sorted(Path(audio_dir).glob("*.wav")):
-        csv_path = _label_path_for_audio(str(wav_path), str(lld_dir))
+        csv_path = label_path_for_audio(str(wav_path), str(lld_dir))
         if csv_path.is_file():
             records.append({
                 "name": wav_path.stem,
@@ -181,14 +181,6 @@ def load_voicebank_datasets(crop_seconds=1.0, val_speakers=3, seed=42):
     vb_train_recs = [r for r in vb_all if r["speaker"] not in val_spks]
     vb_val_recs = [r for r in vb_all if r["speaker"] in val_spks]
 
-    # load all PVQD files as an unseen cross-domain test set
-    health = pvqd_health(pd.read_excel(paths["demographics_path"]))
-    pvqd_recs = []
-    for wav_path in sorted(Path(paths["resampled_audio"]).glob("*.wav")):
-        rec_csv = _label_path_for_audio(str(wav_path), paths["opensmile_feature_prediction_path"])
-        if wav_path.stem.split("_")[0].upper() in health and rec_csv.is_file():
-            pvqd_recs.append(pvqd_record(wav_path, paths["opensmile_feature_prediction_path"], health))
-
     header = pd.read_csv(vb_train_recs[0]["csv"], nrows=0).columns
     feature_names = [c for c in header if c not in ("file", "start", "end")]
 
@@ -198,7 +190,6 @@ def load_voicebank_datasets(crop_seconds=1.0, val_speakers=3, seed=42):
     vb_train_raw = load_targets(vb_train_recs)
     vb_val_raw = load_targets(vb_val_recs)
     vb_test_raw = load_targets(vb_test_recs)
-    pvqd_raw = load_targets(pvqd_recs)
 
     normalizer = TargetNormalizer(vb_train_raw, feature_names)
     crop = round(crop_seconds * FRAME_RATE)
@@ -206,6 +197,5 @@ def load_voicebank_datasets(crop_seconds=1.0, val_speakers=3, seed=42):
     train_set = WaveformDataset(vb_train_recs, [normalizer.normalize(y) for y in vb_train_raw], crop_frames=crop)
     val_set = WaveformDataset(vb_val_recs, [normalizer.normalize(y) for y in vb_val_raw], crop_frames=None)
     vb_test_set = WaveformDataset(vb_test_recs, [normalizer.normalize(y) for y in vb_test_raw], crop_frames=None)
-    pvqd_test_set = WaveformDataset(pvqd_recs, [normalizer.normalize(y) for y in pvqd_raw], crop_frames=None)
 
-    return train_set, val_set, vb_test_set, pvqd_test_set, normalizer
+    return train_set, val_set, vb_test_set, normalizer

@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import numpy as np
+import soundfile as sf
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
@@ -192,7 +193,8 @@ def train_TCN(
     return train_losses, val_losses
 
 
-def test_model(model, test_set, normalizer, device="cpu"):
+def test_model(model, test_set, normalizer, device="cpu", source_normalizer=None):
+    # source_normalizer: z-scores the model was trained with, if not the test set's own (VoiceBank model on PVQD)
     model.to(device)
     model.eval()
 
@@ -209,19 +211,41 @@ def test_model(model, test_set, normalizer, device="cpu"):
                 targets.append(y[i][mask[i]].numpy())
             health_labels.extend(health)
 
+    if source_normalizer is not None:
+        assert source_normalizer.feature_names == normalizer.feature_names
+        preds = [normalizer.normalize(source_normalizer.denormalize(p)) for p in preds]
+
     feature_names = normalizer.feature_names
     all_preds = np.concatenate(preds)
     all_targets = np.concatenate(targets)
+
+    # L1 on z-scored targets at the CNN's test frames, so it can go next to the CNN's numbers:
+    # create_windows in utils.py keeps the centre of each 25-frame window, every 10th frame,
+    # over min(spectrogram frames, label frames), with 20 ms spectrogram windows
+    cnn_preds = []
+    cnn_targets = []
+    for p, t, rec in zip(preds, targets, test_set.records):
+        n_spec = (sf.info(rec["wav"]).frames - 320) // HOP + 1
+        rows = np.arange(12, min(n_spec, len(t)) - 12, 10)
+        cnn_preds.append(p[rows])
+        cnn_targets.append(t[rows])
+    cnn_preds = np.concatenate(cnn_preds)
+    cnn_targets = np.concatenate(cnn_targets)
+    l1 = np.mean(np.abs(cnn_preds - cnn_targets), axis=0)
 
     mae = np.mean(np.abs(normalizer.denormalize(all_preds) - normalizer.denormalize(all_targets)), axis=0)
     corrs = []
     for i, name in enumerate(feature_names):
         r = np.corrcoef(all_preds[:, i], all_targets[:, i])[0, 1]
         corrs.append(r)
-        print(f"{name:30s}  r = {r:.3f}  MAE = {mae[i]:.3f}")
+        print(f"{name:30s}  r = {r:.3f}  MAE = {mae[i]:.3f}  L1 = {l1[i]:.3f}")
 
     overall_mse = np.mean((all_preds - all_targets) ** 2)
     print(f"\nAll speakers: MSE = {overall_mse:.4f}, mean r = {np.mean(corrs):.3f}")
+    print(
+        f"CNN test frames ({len(cnn_targets)}): baseline L1 = {np.mean(np.abs(cnn_targets)):.3f}, "
+        f"L1 = {l1.mean():.3f}, MSE = {np.mean((cnn_preds - cnn_targets) ** 2):.3f}"
+    )
 
     for group in ("healthy", "pathological"):
         group_preds = []
@@ -242,7 +266,9 @@ def test_model(model, test_set, normalizer, device="cpu"):
 
     return {
         "feature_names": feature_names,
-        "pearson_r": corrs,
+        "pearson_r": [float(r) for r in corrs],
+        "l1": [float(x) for x in l1],
+        "baseline_l1": float(np.mean(np.abs(cnn_targets))),
         "sample_pred": normalizer.denormalize(preds[0]),
         "sample_target": normalizer.denormalize(targets[0]),
         "sample_name": f"{test_set.records[0]['name']} ({health_labels[0]})",

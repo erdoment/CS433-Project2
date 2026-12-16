@@ -1,0 +1,95 @@
+stopped after 81 epochs
+--- VoiceBank test (in-domain) ---
+Loudness_sma3                   r = 0.998  MAE = 0.022  L1 = 0.053
+alphaRatio_sma3                 r = 0.994  MAE = 1.005  L1 = 0.074
+hammarbergIndex_sma3            r = 0.990  MAE = 1.491  L1 = 0.098
+slope0-500_sma3                 r = 0.986  MAE = 0.005  L1 = 0.120
+slope500-1500_sma3              r = 0.989  MAE = 0.002  L1 = 0.118
+spectralFlux_sma3               r = 0.986  MAE = 0.028  L1 = 0.130
+mfcc1_sma3                      r = 0.996  MAE = 1.115  L1 = 0.062
+mfcc2_sma3                      r = 0.992  MAE = 1.376  L1 = 0.092
+mfcc3_sma3                      r = 0.990  MAE = 1.530  L1 = 0.104
+mfcc4_sma3                      r = 0.991  MAE = 1.767  L1 = 0.104
+F0semitoneFrom27.5Hz_sma3nz     r = 0.967  MAE = 1.300  L1 = 0.087
+jitterLocal_sma3nz              r = 0.604  MAE = 0.005  L1 = 0.239
+shimmerLocaldB_sma3nz           r = 0.748  MAE = 0.218  L1 = 0.311
+HNRdBACF_sma3nz                 r = 0.988  MAE = 0.344  L1 = 0.090
+logRelF0-H1-H2_sma3nz           r = 0.805  MAE = 0.935  L1 = 0.126
+logRelF0-H1-A3_sma3nz           r = 0.944  MAE = 1.822  L1 = 0.131
+F1frequency_sma3nz              r = 0.860  MAE = 92.110  L1 = 0.357
+F1bandwidth_sma3nz              r = 0.692  MAE = 117.230  L1 = 0.470
+F1amplitudeLogRelF0_sma3nz      r = 0.977  MAE = 8.610  L1 = 0.097
+F2frequency_sma3nz              r = 0.840  MAE = 102.972  L1 = 0.362
+F2bandwidth_sma3nz              r = 0.705  MAE = 134.533  L1 = 0.419
+F2amplitudeLogRelF0_sma3nz      r = 0.979  MAE = 7.648  L1 = 0.093
+F3frequency_sma3nz              r = 0.796  MAE = 119.015  L1 = 0.407
+F3bandwidth_sma3nz              r = 0.584  MAE = 170.452  L1 = 0.513
+F3amplitudeLogRelF0_sma3nz      r = 0.978  MAE = 7.334  L1 = 0.092
+
+All speakers: MSE = 0.1935, mean r = 0.895
+CNN test frames (18731): baseline L1 = 0.807, L1 = 0.190, MSE = 0.203
+Healthy: MSE = 0.1935, mean r = 0.895
+
+--- PVQD healthy test set (cross-domain) ---
+Loudness_sma3                   r = 0.976  MAE = 0.047  L1 = 0.130
+alphaRatio_sma3                 r = 0.815  MAE = 2.924  L1 = 0.272
+hammarbergIndex_sma3            r = 0.657  MAE = 4.610  L1 = 0.366
+slope0-500_sma3                 r = 0.948  MAE = 0.010  L1 = 0.264
+slope500-1500_sma3              r = 0.971  MAE = 0.004  L1 = 0.179
+spectralFlux_sma3               r = 0.915  MAE = 0.046  L1 = 0.239
+mfcc1_sma3                      r = 0.775  MAE = 6.358  L1 = 0.368
+mfcc2_sma3                      r = 0.896  MAE = 4.534  L1 = 0.276
+mfcc3_sma3                      r = 0.928  MAE = 5.910  L1 = 0.302
+mfcc4_sma3                      r = 0.904  MAE = 5.398  L1 = 0.319
+F0semitoneFrom27.5Hz_sma3nz     r = 0.863  MAE = 3.155  L1 = 0.200
+jitterLocal_sma3nz              r = 0.489  MAE = 0.009  L1 = 0.237
+shimmerLocaldB_sma3nz           r = 0.638  MAE = 0.325  L1 = 0.375
+HNRdBACF_sma3nz                 r = 0.935  MAE = 0.876  L1 = 0.172
+logRelF0-H1-H2_sma3nz           r = 0.777  MAE = 1.933  L1 = 0.222
+logRelF0-H1-A3_sma3nz           r = 0.824  MAE = 4.673  L1 = 0.286
+F1frequency_sma3nz              r = 0.696  MAE = 116.568  L1 = 0.511
+F1bandwidth_sma3nz              r = 0.563  MAE = 134.817  L1 = 0.567
+F1amplitudeLogRelF0_sma3nz      r = 0.906  MAE = 17.744  L1 = 0.199
+F2frequency_sma3nz              r = 0.700  MAE = 134.067  L1 = 0.507
+F2bandwidth_sma3nz              r = 0.612  MAE = 173.754  L1 = 0.486
+F2amplitudeLogRelF0_sma3nz      r = 0.911  MAE = 15.509  L1 = 0.190
+F3frequency_sma3nz              r = 0.607  MAE = 167.587  L1 = 0.578
+F3bandwidth_sma3nz              r = 0.466  MAE = 198.072  L1 = 0.564
+F3amplitudeLogRelF0_sma3nz      r = 0.907  MAE = 15.153  L1 = 0.193
+
+All speakers: MSE = 0.4074, mean r = 0.787
+CNN test frames (1796): baseline L1 = 0.786, L1 = 0.320, MSE = 0.381
+Healthy: MSE = 0.3866, mean r = 0.795
+Pathological: MSE = 0.4258, mean r = 0.781
+
+--- PVQD balanced test set (cross-domain) ---
+Loudness_sma3                   r = 0.972  MAE = 0.048  L1 = 0.139
+alphaRatio_sma3                 r = 0.816  MAE = 2.976  L1 = 0.280
+hammarbergIndex_sma3            r = 0.666  MAE = 4.629  L1 = 0.368
+slope0-500_sma3                 r = 0.947  MAE = 0.010  L1 = 0.263
+slope500-1500_sma3              r = 0.968  MAE = 0.004  L1 = 0.179
+spectralFlux_sma3               r = 0.910  MAE = 0.044  L1 = 0.219
+mfcc1_sma3                      r = 0.785  MAE = 6.425  L1 = 0.386
+mfcc2_sma3                      r = 0.899  MAE = 4.797  L1 = 0.314
+mfcc3_sma3                      r = 0.922  MAE = 6.037  L1 = 0.327
+mfcc4_sma3                      r = 0.899  MAE = 5.431  L1 = 0.331
+F0semitoneFrom27.5Hz_sma3nz     r = 0.856  MAE = 3.174  L1 = 0.192
+jitterLocal_sma3nz              r = 0.507  MAE = 0.009  L1 = 0.239
+shimmerLocaldB_sma3nz           r = 0.626  MAE = 0.328  L1 = 0.400
+HNRdBACF_sma3nz                 r = 0.937  MAE = 0.853  L1 = 0.164
+logRelF0-H1-H2_sma3nz           r = 0.820  MAE = 1.844  L1 = 0.208
+logRelF0-H1-A3_sma3nz           r = 0.843  MAE = 4.566  L1 = 0.269
+F1frequency_sma3nz              r = 0.693  MAE = 116.757  L1 = 0.531
+F1bandwidth_sma3nz              r = 0.558  MAE = 135.715  L1 = 0.585
+F1amplitudeLogRelF0_sma3nz      r = 0.902  MAE = 18.278  L1 = 0.195
+F2frequency_sma3nz              r = 0.687  MAE = 134.659  L1 = 0.530
+F2bandwidth_sma3nz              r = 0.610  MAE = 176.220  L1 = 0.508
+F2amplitudeLogRelF0_sma3nz      r = 0.905  MAE = 16.069  L1 = 0.189
+F3frequency_sma3nz              r = 0.606  MAE = 167.770  L1 = 0.584
+F3bandwidth_sma3nz              r = 0.455  MAE = 197.543  L1 = 0.577
+F3amplitudeLogRelF0_sma3nz      r = 0.900  MAE = 15.787  L1 = 0.192
+
+All speakers: MSE = 0.4149, mean r = 0.788
+CNN test frames (3313): baseline L1 = 0.793, L1 = 0.327, MSE = 0.391
+Healthy: MSE = 0.4017, mean r = 0.791
+Pathological: MSE = 0.4264, mean r = 0.786

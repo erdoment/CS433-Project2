@@ -88,17 +88,20 @@ eGeMAPS Estimation :
 
 Choosing your options:
 
-Running [run_cnn.py](CNN_prediction/run_cnn.py) can be done using three different boolean options:
-|Option | Description |
-|---|---|
-| `--train` | Trains the model on the data given at the path specified in the config.yaml file |
-| `--vae` | Use a variational autoencoder whose weights are specified in the config.yaml file|
-| `--freqnet` | Uses the frequency net model instead of the general one |
+Running [run_cnn.py](CNN_prediction/run_cnn.py) can be done using options:
+|Option | type | Description |
+|---|---|---|
+| `--train` | bool | Trains the model on the data given at the path specified in the config.yaml file |
+| `--vae` | bool | Use a variational autoencoder whose weights are specified in the config.yaml file|
+| `--freqnet` | bool | Uses the frequency net model instead of the general one |
+| `--mask` | str | Indicates the file distribution to use among `healthy`, `path`, `balanced`, `noise`. E.g. `--mask balanced`. Default `noise` |
+| `--noisy` | bool | Use noisy labels |
 
-To run the variational autoencoder (VAE), you can call [run_VAE.py](CNN_prediction/run_VAE.py) with one possible flag:
-|Option | Description |
-|---|---|
-| `--train` | Trains the VAE on the data given at the path specified in the config.yaml file |
+To run the variational autoencoder (VAE), you can call [run_VAE.py](CNN_prediction/run_VAE.py) with the following possible flag:
+|Option | type | Description |
+|---|---|---|
+| `--train` | bool | Trains the VAE on the data given at the path specified in the config.yaml file |
+| `--mask` | str | Indicates the file distribution to use among `healthy`, `path`, `balanced`, `noise`. E.g. `--mask balanced`. Default `noise` |
 
 In all cases, the output will be printed in your terminal with the errors per feature and the mean error using both MAE and MSE loss.
 

@@ -29,6 +29,8 @@ parser = argparse.ArgumentParser()
 parser.add_argument('--train', action='store_true')
 parser.add_argument('--vae', action='store_true')
 parser.add_argument('--freqnet', action='store_true')
+parser.add_argument('--mask', type=str, default='noise', choices=['healthy', 'path', 'balanced', 'noise'], help="Which file distribution to use")
+parser.add_argument('--noisy', action='store_true')
 args = parser.parse_args()
 
 do_training: bool   = args.train   # Train the weights or evaluate them
@@ -37,7 +39,7 @@ use_freq_net: bool  = args.freqnet # Use general model or frequency net model
 
 model_save_path = config["paths"]["CNN_weigths_path"]
 
-X_train, X_val, X_test, Y_train, Y_val, Y_test = import_data_labels(mask="balanced", use_noisy=True)
+X_train, X_val, X_test, Y_train, Y_val, Y_test = import_data_labels(mask=args.mask, use_noisy=args.noisy)
 
 model = FreqNet() if use_freq_net else CNN(in_shape=X_train.shape[1:], compounds=Y_train.shape[1])
 

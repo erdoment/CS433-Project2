@@ -23,6 +23,7 @@ with open(CONFIG_PATH) as config_path:
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--train', action='store_true')
+parser.add_argument('--mask', type=str, default='balanced', choices=['healthy', 'path', 'balanced', 'noise'], help="Which file distribution to use")
 
 args = parser.parse_args()
 do_training: bool   = args.train # Train the weights or evaluate them
@@ -32,7 +33,7 @@ device = torch.device(
 )
 
 
-X_train, X_val, X_test, Y_train, Y_val, Y_test = import_data_labels(mask="balanced")
+X_train, X_val, X_test, Y_train, Y_val, Y_test = import_data_labels(mask=args.mask)
 
 num_features = X_train.shape[-1]
 input_dim = 64   # Global latent dimension

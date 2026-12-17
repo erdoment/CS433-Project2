@@ -45,6 +45,7 @@ Set the data locations under `paths:` in `config.yaml`. The following entries ar
 |`paths`| `original_audio` | Path to the original audio files, downloadable [here](https://drive.google.com/drive/folders/1IFUJmlCWf_mt2cE_J5hXkwUd2bWHFFJ-?usp=sharing)|
 |`paths`| `resampled_audio`| Path to where the resampled 16 kHz audio will be stored and retrieved|
 |`paths`| `opensmile_feature_prediction_path` | Path to where the opensmile eGeMAPS predictions will be stored |
+|`paths`| `opensmile_feature_prediction_path_functionals` | Path to where the opensmile Functionals will be stored |
 |`paths`| `ratings` | Path to the CAPE-V ratings are stored, dowloadable [here](https://drive.google.com/drive/folders/1IJERe1frqXyHY4gtVLSu6znet3gORBtS?usp=sharing) |
 |`paths`| `demographics_path` | Path to the demographics.xlsx file containing the speakers' info |
 |`paths`| `noisy_audio` | Path to the noisy audio files |
@@ -61,7 +62,7 @@ The TCN results were produced with Python 3.12, torch 2.15.0, numpy 2.5.5, panda
  
 We use the [Perceptual Voice Qualities Database (PVQD)](https://data.mendeley.com/datasets/9dz247gnyb/4) by P. R. Walden.
  
-Audio is resampled to 16 kHz before eGeMAPS extraction with openSMILE...
+Audio is resampled to 16 kHz before eGeMAPS extraction with openSMILE.
 
 The TCN is also trained on the clean speech of [VoiceBank-DEMAND](https://doi.org/10.7488/ds/2117) (C. Valentini-Botinhao, 2017): the 28-speaker clean training set (11,572 files) and the clean test set (824 files). The files are 48 kHz. To prepare them, run steps 1 and 2 below with `original_audio`, `resampled_audio` and `opensmile_feature_prediction_path` pointed at the VoiceBank folders.
 

@@ -39,16 +39,20 @@ CS433-Project2/
 ```
 ## Setup
  
-Set the data locations under `paths:` in `config.yaml`...
+Set the data locations under `paths:` in `config.yaml`. The following entries are necessary:
+| Top level name | local name | description |
+|`paths`| `original_audio` | Path to the original audio files, downloadable [here](https://drive.google.com/drive/folders/1IFUJmlCWf_mt2cE_J5hXkwUd2bWHFFJ-?usp=sharing)|
+|`paths`| `resampled_audio`| Path to where the resampled 16 kHz audio will be stored and retrieved|
+|`paths`| `opensmile_feature_prediction_path` | Path to where the opensmile eGeMAPS predictions will be stored |
+|`paths`| `ratings` | Path to the CAPE-V ratings are stored, dowloadable [here](https://drive.google.com/drive/folders/1IJERe1frqXyHY4gtVLSu6znet3gORBtS?usp=sharing) |
+|`paths`| `demographics_path` | Path to the demographics.xlsx file containing the speakers' info |
+| `path` | `noisy_audio` | Path to the noisy audio files |
+| `path` | `VAE_weight_path` | Points towards the VAE weights to use when using CNN |
+| `path` | `voicebank_train_audio` | Path to voicebank training audio |
+| `path` | `voicebank_train_lld` | Path to voicebank training LLDs |
+| `path` | `voicebank_test_audio` | Path to voicebank test audio |
+| `path` | `voicebank_test_lld` | Path to voicebank test LLDs|
 
-The TCN reads `resampled_audio`, `opensmile_feature_prediction_path` and `demographics_path`. The VoiceBank run needs four more keys under `paths:`:
-
-```yaml
-  voicebank_train_audio: "/path/to/voicebank/train/audio/"  # 16 kHz wav
-  voicebank_train_lld:   "/path/to/voicebank/train/lld/"    # <stem>_opensmile_extract.csv
-  voicebank_test_audio:  "/path/to/voicebank/test/audio/"
-  voicebank_test_lld:    "/path/to/voicebank/test/lld/"
-```
 
 The TCN results were produced with Python 3.12, torch 2.15.0, numpy 2.5.5, pandas 3.1.1, scipy 1.18.1, soundfile 0.14.0, pyyaml 6.0.3, tqdm 4.70.1, matplotlib 3.11.2, openpyxl 3.1.5 and opensmile 2.6.0.
 
@@ -59,6 +63,13 @@ We use the [Perceptual Voice Qualities Database (PVQD)](https://data.mendeley.co
 Audio is resampled to 16 kHz before eGeMAPS extraction with openSMILE...
 
 The TCN is also trained on the clean speech of [VoiceBank-DEMAND](https://doi.org/10.7488/ds/2117) (C. Valentini-Botinhao, 2017): the 28-speaker clean training set (11,572 files) and the clean test set (824 files). The files are 48 kHz. To prepare them, run steps 1 and 2 below with `original_audio`, `resampled_audio` and `opensmile_feature_prediction_path` pointed at the VoiceBank folders.
+
+
+## Noise
+The noise is added on the clean files using a python script which can be found [here](https://drive.google.com/drive/folders/1LzRqf9yORj57DRCdxSNqfDWQ_ZSQF1yy) under `/NeMoSimplified/preprocessing/create_data_noisetype_name.py` and using the [Chime3](https://huggingface.co/datasets/chimechallenge/chime3-background-noise) noise dataset. Note that the script will require changing some paths towards the audio and noise. It can then be called using
+
+`python3 your_script.py --task enh --speech confidential --noise chime --sr 16000 --splits tt`
+
 
 ## Reproducing the results
 

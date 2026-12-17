@@ -1,0 +1,21 @@
+# Miscellaneous
+numpy
+scipy
+pandas
+pyyaml
+tqdm
+matplotlib
+
+# Audio
+soundfile
+librosa
+opensmile
+
+# Deep learning
+torch
+
+# Reading excel files with pd.read_excel
+openpyxl
+
+# CAPE-V analysis
+scikit-learn

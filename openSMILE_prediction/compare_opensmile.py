@@ -1,5 +1,12 @@
-import pandas as pd
+import sys
 import os
+
+sys.path.insert(
+    0,
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+)
+
+import pandas as pd
 from openSMILE_prediction.openSMILE_prediction import predict as opensmile_predict
 import numpy as np
 from utils import MSE

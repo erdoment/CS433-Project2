@@ -41,17 +41,18 @@ CS433-Project2/
  
 Set the data locations under `paths:` in `config.yaml`. The following entries are necessary:
 | Top level name | local name | description |
+|---|---|---|
 |`paths`| `original_audio` | Path to the original audio files, downloadable [here](https://drive.google.com/drive/folders/1IFUJmlCWf_mt2cE_J5hXkwUd2bWHFFJ-?usp=sharing)|
 |`paths`| `resampled_audio`| Path to where the resampled 16 kHz audio will be stored and retrieved|
 |`paths`| `opensmile_feature_prediction_path` | Path to where the opensmile eGeMAPS predictions will be stored |
 |`paths`| `ratings` | Path to the CAPE-V ratings are stored, dowloadable [here](https://drive.google.com/drive/folders/1IJERe1frqXyHY4gtVLSu6znet3gORBtS?usp=sharing) |
 |`paths`| `demographics_path` | Path to the demographics.xlsx file containing the speakers' info |
-| `path` | `noisy_audio` | Path to the noisy audio files |
-| `path` | `VAE_weight_path` | Points towards the VAE weights to use when using CNN |
-| `path` | `voicebank_train_audio` | Path to voicebank training audio |
-| `path` | `voicebank_train_lld` | Path to voicebank training LLDs |
-| `path` | `voicebank_test_audio` | Path to voicebank test audio |
-| `path` | `voicebank_test_lld` | Path to voicebank test LLDs|
+|`paths`| `noisy_audio` | Path to the noisy audio files |
+|`paths`| `VAE_weight_path` | Points towards the VAE weights to use when using CNN |
+|`paths`| `voicebank_train_audio` | Path to voicebank training audio |
+|`paths`| `voicebank_train_lld` | Path to voicebank training LLDs |
+|`paths`| `voicebank_test_audio` | Path to voicebank test audio |
+|`paths`| `voicebank_test_lld` | Path to voicebank test LLDs|
 
 
 The TCN results were produced with Python 3.12, torch 2.15.0, numpy 2.5.5, pandas 3.1.1, scipy 1.18.1, soundfile 0.14.0, pyyaml 6.0.3, tqdm 4.70.1, matplotlib 3.11.2, openpyxl 3.1.5 and opensmile 2.6.0.
